@@ -17,6 +17,8 @@ ha-icon { --mdc-icon-size: 18px; }
   --warn: #ffb5a3; --track: #ffffff14; --water: #8dbcf0; --done: #8fe3b0;
 }
 
+.laundry.light { --done: #2e9d5b; }
+
 .laundry {
   height: 100%;
   min-height: 356px;

@@ -192,7 +192,7 @@ export function placementEdit(card: ApplianceKey, room: string, found: string): 
 }
 
 const CARD_NAMES: Record<CardKey, string> = {
-  weather: 'Weather', rooms: 'Rooms', media: 'Listening', coffee: 'Coffee', tv: 'TV', lights: 'Lights', climate: 'Climate', dishwasher: 'Dishwasher', laundry: 'Laundry',
+  weather: 'Weather', rooms: 'Rooms', media: 'Listening', coffee: 'Coffee', tv: 'TV', lights: 'Lights', climate: 'Climate', dishwasher: 'Dishwasher', laundry: 'Laundry', gate: 'Gate',
   tesla: 'Car', vacuum: 'Robot vacuum', printer: '3D printer', network: 'Network', energy: 'Energy', camera: 'Camera',
 };
 

@@ -5,6 +5,7 @@ import {FlatwhiteVacuumCard} from './vacuum';
 import {FlatwhiteTvCard} from './tv';
 import {FlatwhiteDishwasherCard} from './dishwasher';
 import {FlatwhiteLaundryCard} from './laundry';
+import {FlatwhiteGateCard} from './gate';
 import {FlatwhiteWeatherCard} from './weather';
 import {FlatwhitePrinterCard} from './printer';
 import {FlatwhiteNetworkCard} from './network';
@@ -17,6 +18,7 @@ if(!customElements.get('flatwhite-vacuum-card'))customElements.define('flatwhite
 if(!customElements.get('flatwhite-tv-card'))customElements.define('flatwhite-tv-card',FlatwhiteTvCard);
 if(!customElements.get('flatwhite-dishwasher-card'))customElements.define('flatwhite-dishwasher-card',FlatwhiteDishwasherCard);
 if(!customElements.get('flatwhite-laundry-card'))customElements.define('flatwhite-laundry-card',FlatwhiteLaundryCard);
+if(!customElements.get('flatwhite-gate-card'))customElements.define('flatwhite-gate-card',FlatwhiteGateCard);
 if(!customElements.get('flatwhite-printer-card'))customElements.define('flatwhite-printer-card',FlatwhitePrinterCard);
 if(!customElements.get('flatwhite-network-card'))customElements.define('flatwhite-network-card',FlatwhiteNetworkCard);
 if(!customElements.get('flatwhite-energy-card'))customElements.define('flatwhite-energy-card',FlatwhiteEnergyCard);
@@ -30,6 +32,7 @@ if(!registry.some((c:any)=>c.type==='flatwhite-vacuum-card'))registry.push({type
 if(!registry.some((c:any)=>c.type==='flatwhite-tv-card'))registry.push({type:'flatwhite-tv-card',name:'TV',description:'Your TV showing today\'s daily illustration, with power, volume, apps and sources.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-dishwasher-card'))registry.push({type:'flatwhite-dishwasher-card',name:'Dishwasher',description:'Progress, finish time, programs, options, start and stop for Home Connect dishwashers.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-laundry-card'))registry.push({type:'flatwhite-laundry-card',name:'Laundry',description:'Washer and dryer: phase, time left, finish time, start and stop for LG ThinQ machines.',preview:false});
+if(!registry.some((c:any)=>c.type==='flatwhite-gate-card'))registry.push({type:'flatwhite-gate-card',name:'Gate',description:'Driveway gates and garage doors: state, how long, and open / close with a confirming tap.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-printer-card'))registry.push({type:'flatwhite-printer-card',name:'3D printer',description:'Progress, camera, temperatures and AMS filament for Bambu Lab printers.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-network-card'))registry.push({type:'flatwhite-network-card',name:'Network',description:'Internet status, speed test and Tailscale devices.',preview:false});
 if(!registry.some((c:any)=>c.type==='flatwhite-energy-card'))registry.push({type:'flatwhite-energy-card',name:'Electricity',description:'Your meter\'s latest day, hour by hour by rate, the week and the month.',preview:false});

@@ -4,6 +4,7 @@ import {energyFromPreferences,type EnergySettings} from './energy-sources';
 import {STELLANTIS,type CarKey,type TeslaConfig} from './tesla';
 import type {Climate} from './climate';
 import type {LaundryConfig,LaundryMachine} from './laundry';
+import type {GateConfig} from './gate';
 
 /**
  * Zero-config: whatever the card's YAML leaves out is filled in from Home Assistant itself.
@@ -14,12 +15,12 @@ import type {LaundryConfig,LaundryMachine} from './laundry';
 export interface Room {id:string;name:string;icon:string;}
 export interface Light {entity:string;name:string;room:string;icon?:string;door?:string;}
 export interface Media {entity:string;name:string;room:string;}
-type Card='tv'|'coffee'|'dishwasher'|'laundry'|'vacuum'|'tesla'|'printer'|'network'|'energy'|'camera';
+type Card='tv'|'coffee'|'dishwasher'|'laundry'|'gate'|'vacuum'|'tesla'|'printer'|'network'|'energy'|'camera';
 /** Select exactly one Home Assistant car device; an unmatched selection never falls back to another car. */
 export interface CarSelection {device:string;charger?:string;chargers?:Record<string,string>;}
 export interface Discovered {
   weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];media?:Media[];tv?:string;
-  tesla?:TeslaConfig;vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;laundry?:LaundryConfig;
+  tesla?:TeslaConfig;vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;laundry?:LaundryConfig;gate?:GateConfig;
   network?:{ping?:string;speedtest?:string;dns?:string;devices?:{prefix:string;name?:string;icon?:string}[]};
   energy?:EnergySettings;
   camera?:ResolvedCameraConfig|ResolvedCameraConfig[];
@@ -141,6 +142,9 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
     machines.push({kind,device:r.device_id,name:d?.name_by_user||d?.name||undefined,status:id,remaining:sib('sensor','remain'),total:sib('sensor','total'),
       operation:sib('select','operation_mode'),remote:sib('binary_sensor','remote_control_enabled'),cycles:sib('sensor','cycle_count')});
   }
+  // Gates and garage doors: covers of device class gate or garage, named after their device.
+  const gates=ids.filter(id=>id.startsWith('cover.')&&['gate','garage'].includes(hass.states[id]?.attributes?.device_class)&&!reg[id]?.hidden_by);
+  if(gates.length){out.gate={doors:gates.map(id=>{const d=device(id);return {entity:id,name:d?.name_by_user||d?.name||undefined};})};place('gate',gates[0]);}
   if(machines.length){machines.sort((a,b)=>a.kind===b.kind?0:a.kind==='washer'?-1:1);out.laundry={machines};place('laundry',machines[0].status);}
 
   // Network: shown when there is at least an internet check or a speed test.
