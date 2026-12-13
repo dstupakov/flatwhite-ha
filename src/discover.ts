@@ -109,6 +109,7 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
   for(const id of thermometers){const room=areaOf(id);if(room&&!temperatures[room])temperatures[room]=id;}
   if(Object.keys(temperatures).length)out.temperatures=temperatures;
   out.tv=media.find(m=>hass.states[m.entity]?.attributes.device_class==='tv')?.entity;
+  if(out.tv)place('tv',out.tv);
 
   // Appliances, each found by the entities its integration creates.
   const coffee=ids.filter(id=>id.startsWith('switch.')&&platform(id)==='lamarzocco'&&visible(id)).sort((a,b)=>a.length-b.length)[0]||ids.find(id=>id.startsWith('switch.')&&/lmlm|coffee_machine|linea|micra/.test(id));

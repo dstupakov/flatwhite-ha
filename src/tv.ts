@@ -161,10 +161,21 @@ export class FlatwhiteTvCard extends HTMLElement {
     volume.addEventListener('change', () => this.setVolume(Number(volume.value), true));
     this.nodes.volume = volume;
     this.nodes.volumeLabel = el('span', 'volume-label');
+    // TVs that don't report a level (Samsung without its UPnP channel) get volume down / up instead.
+    const steps = el('div', 'volume-steps');
+    for (const [dir, glyph, label] of [['down', 'mdi:minus', 'Volume down'], ['up', 'mdi:plus', 'Volume up']] as const) {
+      const b = el('button', 'round step');
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.append(icon(glyph));
+      b.addEventListener('click', () => void this.call(`volume_${dir}`));
+      steps.append(b);
+    }
+    this.nodes.steps = steps;
     this.nodes.play = el('button', 'round');
     (this.nodes.play as HTMLButtonElement).type = 'button';
     this.nodes.play.addEventListener('click', () => void this.call('media_play_pause'));
-    controls.append(this.nodes.mute, volume, this.nodes.volumeLabel, this.nodes.play);
+    controls.append(this.nodes.mute, volume, this.nodes.volumeLabel, steps, this.nodes.play);
 
     const source = el('select', 'source');
     source.setAttribute('aria-label', 'Source');
@@ -277,6 +288,10 @@ export class FlatwhiteTvCard extends HTMLElement {
     if (!dragging) input.value = String(volume);
     setText(n.volumeLabel, `${dragging ? input.value : volume}%`);
     input.disabled = !on || !connected(this.data);
+    const level = a.volume_level !== undefined && a.volume_level !== null;
+    input.hidden = n.volumeLabel.hidden = !level;
+    n.steps.hidden = level;
+    for (const b of n.steps.querySelectorAll('button')) b.disabled = !on || !connected(this.data);
     const muted = !!a.is_volume_muted;
     setChildren(n.mute, String(muted), () => [icon(muted ? 'mdi:volume-off' : 'mdi:volume-high')]);
     n.mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');

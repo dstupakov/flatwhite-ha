@@ -63,6 +63,8 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
   display: grid; place-items: center; background: var(--well); color: var(--fg);
 }
 .volume { flex: 1; min-width: 0; --h: 10px; }
+.volume-steps { flex: 1; display: flex; justify-content: center; gap: 10px; }
+.volume-steps[hidden], .volume[hidden], .volume-label[hidden] { display: none; }
 .volume-label { width: 38px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 
 .source {
