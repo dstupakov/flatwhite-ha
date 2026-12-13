@@ -3,6 +3,7 @@ import {discoverCameras,type ResolvedCameraConfig} from './camera-discovery';
 import {energyFromPreferences,type EnergySettings} from './energy-sources';
 import {STELLANTIS,type CarKey,type TeslaConfig} from './tesla';
 import type {Climate} from './climate';
+import type {LaundryConfig,LaundryMachine} from './laundry';
 
 /**
  * Zero-config: whatever the card's YAML leaves out is filled in from Home Assistant itself.
@@ -13,12 +14,12 @@ import type {Climate} from './climate';
 export interface Room {id:string;name:string;icon:string;}
 export interface Light {entity:string;name:string;room:string;icon?:string;door?:string;}
 export interface Media {entity:string;name:string;room:string;}
-type Card='tv'|'coffee'|'dishwasher'|'vacuum'|'tesla'|'printer'|'network'|'energy'|'camera';
+type Card='tv'|'coffee'|'dishwasher'|'laundry'|'vacuum'|'tesla'|'printer'|'network'|'energy'|'camera';
 /** Select exactly one Home Assistant car device; an unmatched selection never falls back to another car. */
 export interface CarSelection {device:string;charger?:string;chargers?:Record<string,string>;}
 export interface Discovered {
   weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];media?:Media[];tv?:string;
-  tesla?:TeslaConfig;vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;
+  tesla?:TeslaConfig;vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;laundry?:LaundryConfig;
   network?:{ping?:string;speedtest?:string;dns?:string;devices?:{prefix:string;name?:string;icon?:string}[]};
   energy?:EnergySettings;
   camera?:ResolvedCameraConfig|ResolvedCameraConfig[];
@@ -130,6 +131,17 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
   const isDish=(id:string)=>{const d=device(id);return /dish|geschirr|vaisselle|stoviglie|vaatwas|lavavajillas/i.test([id,friendly(id),d?.name,d?.name_by_user,d?.model].join(' '));};
   const dish=find('sensor','_operation_state',['home_connect'],isDish);
   if(dish){out.dishwasher=dish;place('dishwasher',dish);}
+  // Laundry: LG ThinQ washers and dryers, matched by translation_key within each device (names follow the user's language).
+  const machines:LaundryMachine[]=[];
+  for(const id of ids){
+    const r=reg[id];if(r?.platform!=='lg_thinq'||r.translation_key!=='current_state'||!id.startsWith('sensor.')||!r.device_id)continue;
+    const d=devices[r.device_id];const label=[d?.model,d?.name,id].join(' ');
+    const kind=/dryer/i.test(label)?'dryer':/wash/i.test(label)?'washer':undefined;if(!kind)continue;
+    const sib=(domain:string,tk:string)=>ids.find(x=>x.startsWith(domain+'.')&&reg[x]?.device_id===r.device_id&&reg[x]?.translation_key===tk);
+    machines.push({kind,device:r.device_id,name:d?.name_by_user||d?.name||undefined,status:id,remaining:sib('sensor','remain'),total:sib('sensor','total'),
+      operation:sib('select','operation_mode'),remote:sib('binary_sensor','remote_control_enabled'),cycles:sib('sensor','cycle_count')});
+  }
+  if(machines.length){machines.sort((a,b)=>a.kind===b.kind?0:a.kind==='washer'?-1:1);out.laundry={machines};place('laundry',machines[0].status);}
 
   // Network: shown when there is at least an internet check or a speed test.
   const ping=ids.find(id=>id.startsWith('binary_sensor.')&&platform(id)==='ping'&&/^binary_sensor\.\d/.test(id))||ids.find(id=>id.startsWith('binary_sensor.')&&platform(id)==='ping');
