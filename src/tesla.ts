@@ -449,6 +449,12 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     const list = this.actions();
     const host = this.nodes.actions;
     host.dataset.count = String(list.length);
+    // Side by side with other cars (car_layout: cards), a car with no actions keeps an invisible one,
+    // so its photo, battery and divider line up with the cars that have buttons.
+    let spacer = host.querySelector<HTMLElement>('.action.spacer');
+    if (this.hasAttribute('matched') && !list.length) {
+      if (!spacer) { spacer = el('span', 'action spacer'); spacer.setAttribute('aria-hidden', 'true'); const ring = el('span', 'ring'); spacer.append(ring, el('span', 'label')); spacer.lastElementChild!.textContent = '\u00a0'; host.append(spacer); }
+    } else spacer?.remove();
     // Actions can come and go (a car without an unlock button, once locked): drop the buttons no longer offered.
     for (const [id, b] of Object.entries(this.actionButtons)) if (!list.some((a) => a.id === id)) { b.remove(); delete this.actionButtons[id]; }
     for (const action of list) {

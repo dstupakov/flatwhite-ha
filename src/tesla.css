@@ -98,6 +98,9 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .action.armed .ring { background: #ff453a; color: #fff; box-shadow: 0 8px 20px -8px #ff453a; }
 .action.armed .label { color: #ff453a; }
 .action.busy { opacity: .6; }
+/* Matched cards (car_layout: cards): keep the status line and action row even when a car has neither. */
+.action.spacer { visibility: hidden; }
+:host([matched]) .status:empty { min-height: 1.35em; }
 
 .error { margin: 0; font-size: 13px; color: var(--warn); }
 
