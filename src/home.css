@@ -505,6 +505,12 @@ main > :has(+ .dock) { margin-bottom: 30px; }
 .bento > .rooms-card { height: 0; min-height: 100%; }
 .rooms-list { min-height: 0; }
 @container (max-width: 680px) { .bento > .rooms-card { height: auto; min-height: 0; } }
+/* Between the two breakpoints the weather takes a whole row and Rooms sits beside the first half-width
+ * card (listening, coffee or TV). With none of those, Rooms would be alone on its row with nothing to
+ * take its height from, and collapse to its heading: give it the row and its own height instead. */
+@container (min-width: 681px) and (max-width: 1060px) {
+  .bento:not(.room-page):not(:has(> :is(.media-card, flatwhite-coffee-card, flatwhite-tv-card))) > .rooms-card { grid-column: 1 / -1; height: auto; min-height: 0; }
+}
 
 @media (prefers-reduced-transparency: reduce) {
   .rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity { -webkit-backdrop-filter: none; backdrop-filter: none; }

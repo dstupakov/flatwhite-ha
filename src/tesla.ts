@@ -502,10 +502,15 @@ export class FlatwhiteTeslaCard extends HTMLElement {
 
     setText(n.name, this.config.name || (stellantis ? 'Car' : 'Tesla'));
     // Asleep cars report "unknown" until they wake: say so rather than guessing.
-    const bits = stellantis
+    // An explicit mapping may leave out motion or locks (a read-only integration has neither):
+    // say nothing about what the car can't report, rather than "Not reporting" forever.
+    const reportsMotion = !stellantis || !!(this.eid('moving') || this.eid('engine'));
+    const reportsLock = !stellantis || !!this.eid('doors');
+    const bits = !reportsMotion ? []
+      : stellantis
       ? [this.e('moving')?.state === 'on' ? 'Driving' : this.e('engine')?.state === 'on' ? 'Engine on' : known(this.e('moving')?.state) ? 'Parked' : 'Not reporting']
       : [awake ? 'Awake' : statusState === 'off' || this.staleSince < Infinity ? 'Asleep' : 'Not reporting'];
-    bits.push(!known(lockState) ? 'Lock state unknown' : locked ? 'Locked' : 'Unlocked');
+    if (reportsLock) bits.push(!known(lockState) ? 'Lock state unknown' : locked ? 'Locked' : 'Unlocked');
     if (sentry) bits.push('Sentry on');
     if (this.staleSince < Infinity) {
       const at = new Date(this.staleSince);
