@@ -25,6 +25,8 @@ export interface TeslaConfig {
   /** Home Assistant device identity and other discovered household cars. */
   device?: string;
   vehicles?: TeslaConfig[];
+  /** A cut-out picture of this car (URL, e.g. /local/flatwhite-home/photos/my-car.png); wins over car.webp and the tracker's picture. */
+  photo?: string;
   /** Explicit wallbox power sensor; independent of the car integration telemetry. */
   charger?: string;
   /** Household identities and candidate wallboxes, supplied by the dashboard. */
@@ -526,9 +528,11 @@ export class FlatwhiteTeslaCard extends HTMLElement {
     // Stellantis serves a picture of the actual car on its tracker; Tesla uses the bundled photo.
     // That picture is a photo with its own background, so it gets a rounded frame instead of the cut-out's shadow.
     // Without one, a Stellantis car shows the drawn car: car.webp is the household's own (often a different) car.
-    const picture = stellantis ? tracker?.attributes.entity_picture : undefined;
+    // A configured photo is a cut-out like car.webp, so it keeps the cut-out's shadow.
+    const configured = this.activeConfig.photo || undefined;
+    const picture = configured ?? (stellantis ? tracker?.attributes.entity_picture : undefined);
     const ownPicture = typeof picture === 'string' && !!picture;
-    n.car.classList.toggle('photo', ownPicture);
+    n.car.classList.toggle('photo', ownPicture && !configured);
     const img = n.car.querySelector('img');
     if (img && (ownPicture || !stellantis)) bindPhoto(img, ownPicture ? picture : photoUrl('car.webp'), n.carFallback);
     else if (img) { img.dataset.photo = ''; img.hidden = true; img.removeAttribute('src'); img.style.removeProperty('aspect-ratio'); n.carFallback.hidden = false; }
