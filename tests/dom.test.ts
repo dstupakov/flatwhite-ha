@@ -253,6 +253,26 @@ describe('Home card: an identical update changes no DOM node', async () => {
     expect(root.querySelector('.weather-temperature')?.textContent).toBe('9°C');
     expect(domChanges(root, () => { card.hass = again(hass); })).toBe(0);
   });
+  test('a TV with its own card is not offered in Listening too', async () => {
+    const { FlatwhiteTvCard } = await import('../src/tv');
+    define(FlatwhiteTvCard);
+    const tvOnly = { ...config, tv: 'media_player.frame', media: [{ entity: 'media_player.frame', name: 'The Frame', room: 'living' }] };
+    const hass = makeHass();
+    hass.states['media_player.frame'] = ent('media_player.frame', 'on', { device_class: 'tv' });
+    const card = mount<any>(FlatwhiteHomeCard);
+    card.setConfig(tvOnly);
+    document.body.append(card);
+    card.hass = hass;
+    await settle();
+    const root = card.shadowRoot as ShadowRoot;
+    expect(root.querySelector('.media-card')).toBeNull();
+    card.setConfig({ ...tvOnly, media: [...tvOnly.media, ...config.media] });
+    card.hass = again(hass);
+    await settle();
+    expect([...root.querySelectorAll('.speakers button')].map(b => b.textContent)).not.toContain('The Frame');
+    expect(root.querySelector('.media-card')).not.toBeNull();
+    card.remove();
+  });
   test('a room page', async () => {
     const { card, hass, root } = await setup();
     (root.querySelector('.room-open') as HTMLElement).click();
