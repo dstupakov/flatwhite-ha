@@ -26,6 +26,8 @@ export interface TvConfig {
   caption?: string | false;
   /** Screen area inside your tv.webp photo, in % of the photo. */
   screen?: { left: number; top: number; width: number; height: number };
+  /** Frame art switch (the frame_art integration): turns the dashboard art on and off, and enables photo upload. */
+  art?: string;
 }
 
 const FAVOURITES: [string, string][] = [['Netflix', 'Netflix'], ['YouTube AdFree', 'YouTube'], ['YouTube', 'YouTube'], ['Prime Video', 'Prime'], ['Disney+', 'Disney+'], ['Apple TV', 'Apple TV'], ['NOW', 'NOW'], ['Live TV', 'Live TV']];
@@ -57,6 +59,8 @@ export class FlatwhiteTvCard extends HTMLElement {
   private data?: Hass;
   private nodes: Record<string, HTMLElement> = {};
   private busy = false;
+  private uploading = false;
+  private artMessage = '';
   private dailyDay = '';
   private dailyCaptionText = '';
   private setVolume = throttle((v) => void this.call('volume_set', { volume_level: v / 100 }));
@@ -184,11 +188,33 @@ export class FlatwhiteTvCard extends HTMLElement {
 
     this.nodes.apps = el('div', 'apps');
 
+    // Samsung Frame: the dashboard as its art, or your own photo.
+    const frameArt = el('div', 'frame-art');
+    const artText = el('div', 'frame-art-text');
+    artText.append(el('span', 'frame-art-title', 'Frame art'));
+    this.nodes.artStatus = el('span', 'frame-art-status');
+    artText.append(this.nodes.artStatus);
+    this.nodes.artToggle = el('button', 'app frame-art-toggle', 'Dashboard');
+    (this.nodes.artToggle as HTMLButtonElement).type = 'button';
+    this.nodes.artToggle.addEventListener('click', () => void this.toggleArt());
+    const file = el('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.hidden = true;
+    file.addEventListener('change', () => { const f = file.files?.[0]; file.value = ''; if (f) void this.uploadPhoto(f); });
+    this.nodes.artUpload = el('button', 'app frame-art-upload');
+    (this.nodes.artUpload as HTMLButtonElement).type = 'button';
+    this.nodes.artUpload.append(icon('mdi:image-plus'), el('span', '', 'Photo'));
+    this.nodes.artUpload.setAttribute('aria-label', 'Show your own photo on the Frame');
+    this.nodes.artUpload.addEventListener('click', () => file.click());
+    frameArt.append(artText, this.nodes.artToggle, this.nodes.artUpload, file);
+    this.nodes.frameArt = frameArt;
+
     this.nodes.error = el('p', 'error');
     this.nodes.error.setAttribute('role', 'alert');
     this.nodes.error.hidden = true;
 
-    card.append(head, set, controls, this.nodes.apps, source, this.nodes.error);
+    card.append(head, set, controls, this.nodes.apps, source, frameArt, this.nodes.error);
     this.root.replaceChildren(style, card);
     this.applyAppearance();
     void this.loadDaily();
@@ -250,6 +276,45 @@ export class FlatwhiteTvCard extends HTMLElement {
       emitError(this, message);
     } finally {
       this.busy = false;
+      this.update();
+    }
+  }
+
+  private get artSwitch(): Entity | undefined { return this.config.art ? this.data?.states[this.config.art] : undefined; }
+
+  private async toggleArt() {
+    const sw = this.artSwitch;
+    if (!sw || !this.data || this.uploading) return;
+    this.setError('');
+    try {
+      await this.data.callService('switch', sw.state === 'on' ? 'turn_off' : 'turn_on', { entity_id: this.config.art });
+    } catch (err) {
+      this.setError(`Frame art didn't respond: ${(err as Error)?.message || 'try again'}`);
+    }
+  }
+
+  /** Sends the photo to Home Assistant, which fits it to the Frame and shows it there. */
+  private async uploadPhoto(photo: File) {
+    if (!this.data?.fetchWithAuth || this.uploading) return;
+    this.uploading = true;
+    this.artMessage = '';
+    this.setError('');
+    this.update();
+    try {
+      const body = new FormData();
+      body.append('photo', photo, photo.name);
+      const res = await this.data.fetchWithAuth('/api/frame_art/photo', { method: 'POST', body });
+      if (!res.ok) {
+        const reply = await res.json().catch(() => ({}));
+        throw new Error(reply?.message || `HTTP ${res.status}`);
+      }
+      this.artMessage = 'Photo sent';
+    } catch (err) {
+      const message = `The photo didn't upload: ${(err as Error)?.message || 'try again'}`;
+      this.setError(message);
+      emitError(this, message);
+    } finally {
+      this.uploading = false;
       this.update();
     }
   }
@@ -333,5 +398,23 @@ export class FlatwhiteTvCard extends HTMLElement {
     // The app chips already show a favourite that's playing; the menu is for everything else (HDMI, tuner…).
     select.value = a.source && sources.includes(a.source) && !apps.some(([s]) => s === a.source) ? a.source : '';
     select.disabled = !on || this.busy;
+
+    const sw = this.artSwitch;
+    n.frameArt.hidden = !sw;
+    if (sw) {
+      const dashboard = sw.state === 'on';
+      const showing = sw.attributes.showing;
+      setText(n.artStatus, this.uploading ? 'Uploading photo…'
+        : this.artMessage && !dashboard ? this.artMessage
+        : dashboard ? 'Home dashboard'
+        : showing === 'photo' ? 'Your photo' : 'Paused');
+      if (dashboard) this.artMessage = '';
+      n.artToggle.classList.toggle('selected', dashboard);
+      n.artToggle.setAttribute('aria-pressed', String(dashboard));
+      n.artToggle.setAttribute('aria-label', dashboard ? 'Stop showing the dashboard as art' : 'Show the dashboard as art');
+      const usable = connected(this.data) && sw.state !== 'unavailable' && !this.uploading;
+      (n.artToggle as HTMLButtonElement).disabled = !usable;
+      (n.artUpload as HTMLButtonElement).disabled = !usable || !this.data.fetchWithAuth;
+    }
   }
 }

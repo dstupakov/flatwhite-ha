@@ -40,6 +40,14 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 }
 .power.active { background: var(--active); color: var(--active-fg); }
 
+.frame-art { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 18px; background: var(--well); }
+.frame-art[hidden] { display: none; }
+.frame-art-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.frame-art-title { font-size: 13px; font-weight: 650; }
+.frame-art-status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame-art-upload { display: inline-flex; align-items: center; gap: 5px; }
+.frame-art-upload ha-icon { --mdc-icon-size: 16px; }
+
 .set { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 0; }
 .frame { position: relative; width: min(100%, 440px); }
 .photo { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 12px rgba(0, 0, 0, .22)); }
@@ -90,3 +98,4 @@ h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
 .frame.drawn::after { content: ''; position: absolute; left: 38%; right: 38%; bottom: -12px; height: 8px; border-radius: 0 0 6px 6px; background: linear-gradient(#3a3d44, #1c1e22); }
 .frame.drawn .screen { inset: 1.2%; border-radius: 4px; }
 .photo[hidden] { display: none; }
+.frame-art .app:not(.selected) { background: var(--raised); }

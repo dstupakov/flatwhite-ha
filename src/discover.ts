@@ -19,7 +19,7 @@ type Card='tv'|'coffee'|'dishwasher'|'laundry'|'gate'|'vacuum'|'tesla'|'printer'
 /** Select exactly one Home Assistant car device; an unmatched selection never falls back to another car. */
 export interface CarSelection {device:string;charger?:string;chargers?:Record<string,string>;}
 export interface Discovered {
-  weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];media?:Media[];tv?:string;
+  weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];media?:Media[];tv?:string;/** Frame art switch for the TV card. */tv_art?:string;
   tesla?:TeslaConfig;vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;laundry?:LaundryConfig;gate?:GateConfig;
   network?:{ping?:string;speedtest?:string;dns?:string;devices?:{prefix:string;name?:string;icon?:string}[]};
   energy?:EnergySettings;
@@ -110,6 +110,8 @@ function run(hass:Hass,exclude:Set<string>,car?:CarSelection):Discovered{
   if(Object.keys(temperatures).length)out.temperatures=temperatures;
   out.tv=media.find(m=>hass.states[m.entity]?.attributes.device_class==='tv')?.entity;
   if(out.tv)place('tv',out.tv);
+  const art=ids.find(id=>id.startsWith('switch.')&&platform(id)==='frame_art'&&visible(id));
+  if(out.tv&&art)out.tv_art=art;
 
   // Appliances, each found by the entities its integration creates.
   const coffee=ids.filter(id=>id.startsWith('switch.')&&platform(id)==='lamarzocco'&&visible(id)).sort((a,b)=>a.length-b.length)[0]||ids.find(id=>id.startsWith('switch.')&&/lmlm|coffee_machine|linea|micra/.test(id));
